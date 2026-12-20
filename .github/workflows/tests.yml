@@ -1,40 +1,67 @@
-name: Tests 13 sprint
+name: WebLarek tests
 
 on:
-  push:
-    branches:
-      - '**'
-    tags:
-      - '**'
-env:
-  DIR_TESTS: /tmp/tests-web-larek-express
-  REP_TESTS: https://github.com/Yandex-Practicum/tests-web-larek-express.git
+  pull_request:
+    branches: [admin]
+
+permissions:
+  contents: read
+
 jobs:
   test_backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-    - name: Set up GitHub Actions
-      uses: actions/checkout@v4
-    - name: Use Node.js 18.x
-      uses: actions/setup-node@v4
-      with:
-        node-version: 18.x
-    - name: Get testing lib
-      run: set -eu && git clone --depth 1 $REP_TESTS $DIR_TESTS
-    - name: Run tests
-      run: bash $DIR_TESTS/bin/backend.sh
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --prefix backend
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+
   test_endpoints:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:7.0.24
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
-    - name: Set up GitHub Actions
-      uses: actions/checkout@v4
-    - name: Use Node.js 18.x
-      uses: actions/setup-node@v4
-      with:
-        node-version: 18.x
-    - name: Get testing lib
-      run: set -eu && git clone --depth 1 $REP_TESTS $DIR_TESTS
-    - name: Start project
-      run: bash $DIR_TESTS/bin/start_project.sh
-    - name: Run tests
-      run: bash $DIR_TESTS/bin/endpoints.sh
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --prefix backend
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - name: Fetch Practicum tests
+        run: git clone --depth 1 https://git.sourcecraft.dev/practicum/tests-web-larek-express.git "$RUNNER_TEMP/weblarek-tests"
+      - name: Run admin API tests
+        env:
+          DB_ADDRESS: mongodb://127.0.0.1:27017/weblarek_ci
+          BASE_URL: http://127.0.0.1:3000/
+        run: |
+          npm start > "$RUNNER_TEMP/weblarek-api.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          if ! bash "$RUNNER_TEMP/weblarek-tests/api/run.sh" --project=admin; then
+            cat "$RUNNER_TEMP/weblarek-api.log"
+            exit 1
+          fi
