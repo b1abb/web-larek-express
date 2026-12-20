@@ -4,7 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "npm --prefix backend start",
+    "dev": "npm --prefix backend run dev",
+    "build": "npm --prefix backend run build",
+    "lint": "npm --prefix backend run lint",
+    "test": "npm --prefix backend test",
+    "seed": "npm --prefix backend run seed"
   },
   "author": "",
   "license": "ISC"
