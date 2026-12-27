@@ -8,11 +8,14 @@ import routes from './routes';
 import { NotFoundError } from './errors';
 import errorHandler from './middlewares/error-handler';
 import { errorLogger, logger, requestLogger } from './middlewares/logger';
+import { apiRateLimit } from './middlewares/rate-limit';
 import { checkOrigin } from './middlewares/csrf';
 import { cleanupTempFiles } from './utils/files';
 
 const app = express();
 app.disable('x-powered-by');
+if (config.behindProxy) app.set('trust proxy', 1);
+app.use(apiRateLimit);
 app.use(requestLogger);
 app.use((_req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
@@ -26,6 +29,7 @@ app.use(config.imageUrl, express.static(config.imagePath, {
   dotfiles: 'deny',
   index: false,
   redirect: false,
+  maxAge: '1h',
   setHeaders: (res) => {
     res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
   },

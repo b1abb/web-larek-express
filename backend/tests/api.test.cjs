@@ -25,6 +25,7 @@ process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-with-at-least-32-character
 process.env.AUTH_ACCESS_TOKEN_EXPIRY = '10m';
 process.env.AUTH_REFRESH_TOKEN_EXPIRY = '7d';
 process.env.UPLOAD_MAX_SIZE = '1024';
+process.env.API_RATE_LIMIT = '300';
 
 const { default: app } = require('../src/app');
 const { default: Product } = require('../src/models/product');
@@ -179,7 +180,7 @@ test('интеграция с MongoDB: товары, заказы, автори�
     const list = await request(app).get('/product').expect(200);
     assert.equal(list.body.total, 1);
     assert.equal(list.body.items[0]._id, productId);
-    await request(app).get('/images/5_Dots.png').expect(200);
+    await request(app).get('/images/5_Dots.png').expect('Cache-Control', /max-age=3600/).expect(200);
     await request(app).get('/.env').expect(404);
   });
 
@@ -343,6 +344,12 @@ test('интеграция с MongoDB: товары, заказы, автори�
   await t.test('схемы защищают данные при прямом обращении к MongoDB', async () => {
     await assert.rejects(Product.create({ ...product, title: 'x' }), mongoose.Error.ValidationError);
     await assert.rejects(User.create({ email: 'invalid', password: '123' }), mongoose.Error.ValidationError);
+  });
+
+  await t.test('серия обычных запросов ограничивается, каталог остаётся доступен', async () => {
+    const attempts = await Promise.all(Array.from({ length: 16 }, () => write('post', '/auth/login').send({})));
+    assert.ok(attempts.some((res) => res.status === 429));
+    await request(app).get('/product').expect(200);
   });
 
   await t.test('JSON-логи содержат запросы, ответы и ошибки, без паролей и токенов', async () => {
