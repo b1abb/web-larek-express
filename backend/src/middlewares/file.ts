@@ -19,7 +19,9 @@ export default multer({
     destination: config.tempPath,
     filename: (_req, file, callback) => callback(null, `${randomUUID()}${extensions[file.mimetype]}`),
   }),
-  limits: { fileSize: config.maxFileSize, files: 1, fields: 0 },
+  limits: {
+    fileSize: config.maxFileSize, files: 1, fields: 0, fieldNameSize: 64,
+  },
   fileFilter: (_req, file, callback) => {
     if (!Object.prototype.hasOwnProperty.call(extensions, file.mimetype)) {
       callback(new BadRequestError('Допустимы только PNG, JPG, JPEG, GIF и SVG'));

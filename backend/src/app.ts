@@ -16,7 +16,7 @@ app.disable('x-powered-by');
 app.use(requestLogger);
 app.use(checkOrigin);
 app.use(cors({ origin: config.origins, credentials: true }));
-app.use(express.json({ limit: config.jsonLimit }));
+app.use(express.json({ limit: config.jsonLimit, inflate: false }));
 app.use(cookieParser());
 app.use(express.static(config.publicPath, {
   dotfiles: 'deny',
