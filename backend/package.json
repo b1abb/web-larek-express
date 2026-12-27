@@ -10,7 +10,8 @@
     "start": "ts-node src/app.ts",
     "test": "node --test tests/*.test.cjs",
     "seed": "ts-node src/scripts/seed.ts",
-    "cleanup": "ts-node src/scripts/cleanup.ts"
+    "cleanup": "ts-node src/scripts/cleanup.ts",
+    "grant-admin": "ts-node src/scripts/grant-admin.ts"
   },
   "author": "",
   "license": "ISC",

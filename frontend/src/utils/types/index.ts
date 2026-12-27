@@ -33,6 +33,7 @@ export interface IOrder {
 export interface IUser {
 	email: string;
 	name: string;
+	role: 'customer' | 'admin';
 }
 
 export type ServerResponse<T> = {
@@ -42,7 +43,6 @@ export type ServerResponse<T> = {
 export type UserResponseToken = ServerResponse<{
 	user: IUser;
 	accessToken: string;
-	refreshToken: string;
 }>;
 
 export type UserResponse = ServerResponse<{
@@ -51,7 +51,6 @@ export type UserResponse = ServerResponse<{
 
 export type RefreshResponse = ServerResponse<{
 	accessToken: string;
-	refreshToken: string;
 }>;
 
 export type UserLoginBodyDto = {
@@ -61,7 +60,7 @@ export type UserLoginBodyDto = {
 
 export type UserRegisterBodyDto = {
 	password: string;
-} & IUser;
+} & Pick<IUser, 'email' | 'name'>;
 
 export type OrderForm = Omit<IOrder, 'total'|'items'>;
 

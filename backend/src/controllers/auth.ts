@@ -7,6 +7,10 @@ import {
   cookieOptions, createTokens, readRefreshToken, verifyToken,
 } from '../utils/tokens';
 
+function publicUser(user: IUser) {
+  return { name: user.name, email: user.email, role: user.role ?? 'customer' };
+}
+
 function sendSession(
   res: Response,
   user: IUser,
@@ -17,7 +21,7 @@ function sendSession(
     ...cookieOptions, maxAge: config.refreshLifetime,
   });
   res.status(status).json({
-    user: { name: user.name, email: user.email },
+    user: publicUser(user),
     success: true,
     accessToken: tokens.accessToken,
   });
@@ -46,7 +50,9 @@ export const login: RequestHandler = async (req, res, next) => {
       return;
     }
     const tokens = createTokens(user._id.toString());
-    await User.updateOne({ _id: user._id }, { $push: { tokens: { token: tokens.refreshToken } } });
+    await User.updateOne({ _id: user._id }, {
+      $push: { tokens: { $each: [{ token: tokens.refreshToken }], $slice: -10 } },
+    });
     sendSession(res, user, tokens);
   } catch (error) {
     next(error);
@@ -60,7 +66,7 @@ export const getCurrentUser: RequestHandler = async (req, res, next) => {
       next(new NotFoundError('Пользователь не найден'));
       return;
     }
-    res.json({ user: { name: user.name, email: user.email }, success: true });
+    res.json({ user: publicUser(user), success: true });
   } catch (error) {
     next(error);
   }
@@ -73,7 +79,7 @@ export const refreshAccessToken: RequestHandler = async (req, res, next) => {
     const tokens = createTokens(_id);
     const user = await User.findOneAndUpdate({ _id, 'tokens.token': refreshToken }, {
       $set: { 'tokens.$.token': tokens.refreshToken },
-    }, { new: true, runValidators: true });
+    }, { returnDocument: 'after', runValidators: true });
     if (!user) {
       const userExists = await User.exists({ _id });
       next(userExists
@@ -93,7 +99,7 @@ export const logout: RequestHandler = async (req, res, next) => {
     const { _id } = verifyToken(refreshToken, config.refreshSecret);
     const user = await User.findOneAndUpdate({ _id, 'tokens.token': refreshToken }, {
       $pull: { tokens: { token: refreshToken } },
-    }, { new: true, runValidators: true });
+    }, { returnDocument: 'after', runValidators: true });
     if (!user) {
       const userExists = await User.exists({ _id });
       next(userExists

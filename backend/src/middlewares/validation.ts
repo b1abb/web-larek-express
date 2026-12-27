@@ -59,7 +59,3 @@ export const validateRegister = celebrate({
 });
 
 export const validateLogin = celebrate({ [Segments.BODY]: Joi.object(credentials) });
-
-export const validateAuthorization = celebrate({
-  [Segments.HEADERS]: Joi.object({ authorization: Joi.string().pattern(/^Bearer \S+$/).required() }).unknown(true),
-});

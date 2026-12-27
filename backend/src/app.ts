@@ -8,11 +8,13 @@ import routes from './routes';
 import { NotFoundError } from './errors';
 import errorHandler from './middlewares/error-handler';
 import { errorLogger, logger, requestLogger } from './middlewares/logger';
+import { checkOrigin } from './middlewares/csrf';
 import { cleanupTempFiles } from './utils/files';
 
 const app = express();
 app.disable('x-powered-by');
 app.use(requestLogger);
+app.use(checkOrigin);
 app.use(cors({ origin: config.origins, credentials: true }));
 app.use(express.json({ limit: config.jsonLimit }));
 app.use(cookieParser());
