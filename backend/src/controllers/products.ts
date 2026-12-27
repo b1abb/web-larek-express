@@ -46,7 +46,7 @@ export const updateProduct: RequestHandler = async (req, res, next) => {
 
     const product = await saveWithImage(data.image?.fileName, async () => {
       const updatedProduct = await Product.findByIdAndUpdate(req.params.productId, { $set: data }, {
-        runValidators: true, new: true,
+        runValidators: true, returnDocument: 'after',
       });
       if (!updatedProduct) throw new NotFoundError('Товар не найден');
       return updatedProduct;
