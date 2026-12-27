@@ -14,15 +14,19 @@ import { cleanupTempFiles } from './utils/files';
 const app = express();
 app.disable('x-powered-by');
 app.use(requestLogger);
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
 app.use(checkOrigin);
 app.use(cors({ origin: config.origins, credentials: true }));
 app.use(express.json({ limit: config.jsonLimit, inflate: false }));
 app.use(cookieParser());
-app.use(express.static(config.publicPath, {
+app.use(config.imageUrl, express.static(config.imagePath, {
   dotfiles: 'deny',
   index: false,
+  redirect: false,
   setHeaders: (res) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
   },
 }));
