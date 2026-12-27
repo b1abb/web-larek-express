@@ -2,7 +2,7 @@ name: WebLarek tests
 
 on:
   pull_request:
-    branches: [admin]
+    branches: [main, admin]
 
 permissions:
   contents: read
@@ -19,13 +19,23 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
       - run: npm ci --prefix backend
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm ci --prefix frontend
       - run: npm run lint
+      - run: npm --prefix frontend run lint
       - run: npm run build
+      - run: npm --prefix frontend run build
       - run: npm test
+        env:
+          MONGOMS_VERSION: 7.0.24
 
   test_endpoints:
+    if: github.base_ref == 'admin'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:

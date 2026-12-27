@@ -1,6 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import persistReducer from 'redux-persist/es/persistReducer';
-import storage from 'redux-persist/lib/storage';
+import storage from 'redux-persist/es/storage';
 import basketSlice from './slice/basket';
 import { orderSlice } from './slice/order/order-slice';
 import { productsSlice } from './slice/products/products-slice';

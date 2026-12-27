@@ -20,7 +20,7 @@ export default function Header() {
 				{!user && <Link to={{pathname: AppRoute.Admin}}  className={clsx(styles.header__icon, styles.header__login) }>
 				</Link>}
 				{user &&<>
-					<Link to={AppRoute.Admin} className={styles.header__user}>Админка</Link>
+					{user.role === 'admin' && <Link to={AppRoute.Admin} className={styles.header__user}>Админка</Link>}
 					<a href='#' onClick={() => logoutUser().unwrap().then(() => resetUser())} className={clsx(styles.header__icon, styles.header__logout)}>Выйти</a>
 				</> }
 				<Link to={{pathname: AppRoute.Basket}} state={{background: {...location, pathname: AppRoute.Main, state: null}}}  className={clsx(styles.header__icon, styles.header__basket)}>Корзина

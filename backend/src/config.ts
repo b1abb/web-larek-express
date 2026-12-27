@@ -31,6 +31,9 @@ if (!validateCron(tempCleanupCron)) {
 }
 
 export const config = {
+  rateLimit: positiveNumber(process.env.API_RATE_LIMIT, 120),
+  loginRateLimit: positiveNumber(process.env.LOGIN_RATE_LIMIT, 15),
+  behindProxy: process.env.TRUST_LOCAL_PROXY === 'true',
   port: positiveNumber(process.env.PORT, 3000),
   dbAddress: process.env.DB_ADDRESS || 'mongodb://127.0.0.1:27017/weblarek',
   origins: (process.env.ORIGIN_ALLOW || 'http://localhost:5173').split(',').map((s) => s.trim()),

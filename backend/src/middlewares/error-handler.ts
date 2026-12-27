@@ -31,6 +31,10 @@ const errorHandler: ErrorRequestHandler = (originalError: unknown, _req, res, _n
     status = 400;
     message = 'Превышен размер тела запроса';
   }
+  if (error instanceof Error && 'type' in error && error.type === 'encoding.unsupported') {
+    status = 415;
+    message = 'Неподдерживаемый способ сжатия тела запроса';
+  }
   res.status(status).json({ message });
 };
 

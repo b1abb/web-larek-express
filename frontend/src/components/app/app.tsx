@@ -54,7 +54,7 @@ const RouteComponent = () => {
 
 	useEffect(() => {
 		getProducts();
-		checkUserAuth().unwrap().finally(() => authCheck());
+		void checkUserAuth().finally(() => authCheck());
 	}, [getProducts, checkUserAuth, authCheck]);
 
 	const locationState = location.state as { background?: Location; };
@@ -67,7 +67,7 @@ const RouteComponent = () => {
 				<Route path={AppRoute.Main} element={<MainPage />} />
 				<Route path={AppRoute.Login} element={<ProtectedRoute onlyUnAuth><LoginPage /></ProtectedRoute>} />
 				<Route path={AppRoute.Register} element={<ProtectedRoute onlyUnAuth><RegisterPage /></ProtectedRoute>} />
-				<Route path={AppRoute.Admin} element={<ProtectedRoute><AdminPage /></ProtectedRoute>}>
+				<Route path={AppRoute.Admin} element={<ProtectedRoute adminOnly><AdminPage /></ProtectedRoute>}>
 					<Route path={AppRoute.Admin} element={<AdminProducts />} />
 					<Route path={AppRoute.AddProduct} element={<AdminNewProduct />} />
 					<Route path={AppRoute.EditProduct} element={<AdminEditProduct />} />
@@ -128,7 +128,7 @@ const RouteComponent = () => {
 							}
 						/>
 					</Route>
-					<Route path={AppRoute.Admin} element={<AdminPage />}>
+					<Route path={AppRoute.Admin} element={<ProtectedRoute adminOnly><AdminPage /></ProtectedRoute>}>
 						<Route
 							path={AppRoute.AddProduct}
 							element={

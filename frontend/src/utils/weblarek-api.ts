@@ -1,7 +1,7 @@
 import { API_URL, CDN_URL } from '@constants';
 
 import { IFile, IOrder, IOrderResult, IProduct, ServerResponse, UserLoginBodyDto, UserRegisterBodyDto, UserResponse, UserResponseToken } from '@types';
-import { getCookie, setCookie } from './cookie';
+
 
 export const enum RequestStatus {
 	Idle = 'idle',
@@ -19,6 +19,9 @@ export type ApiListResponse<Type> = {
 class Api {
 	private readonly baseUrl: string;
 	protected options: RequestInit;
+	protected accessToken?: string;
+	private csrfRequest?: Promise<{ csrfToken: string }>;
+	private refreshRequest?: Promise<UserResponseToken>;
 
 	constructor(baseUrl: string, options: RequestInit = {}) {
 		this.baseUrl = baseUrl;
@@ -39,46 +42,53 @@ class Api {
 	}
 
 	protected async request<T>(endpoint: string, options: RequestInit) {
-		try {
-			const res = await fetch(`${this.baseUrl}${endpoint}`, {
-				...this.options,
-				...options,
-			});
-			return await this.handleResponse<T>(res);
-		} catch (error) {
-			return Promise.reject(error);
+		const headers = new Headers(options.headers ?? this.options.headers);
+		if (options.method && options.method !== 'GET') {
+			const { csrfToken } = await this.getCsrfToken();
+			headers.set('X-CSRF-Token', csrfToken);
 		}
+		const res = await fetch(`${this.baseUrl}${endpoint}`, {
+			...this.options,
+			...options,
+			credentials: 'include',
+			headers,
+		});
+		return this.handleResponse<T>(res);
 	}
 
-	private refreshToken = () => {
-		return this.request<UserResponseToken>('/auth/token', {
-			method: 'GET',
-			credentials: 'include'
-		});
+	private getCsrfToken() {
+		this.csrfRequest ??= this.request<{ csrfToken: string }>('/auth/csrf', { method: 'GET' })
+			.finally(() => { this.csrfRequest = undefined; });
+		return this.csrfRequest;
+	}
+
+	private refreshToken() {
+		this.refreshRequest ??= this.request<UserResponseToken>('/auth/token', { method: 'POST' })
+			.then(this.saveSession)
+			.finally(() => { this.refreshRequest = undefined; });
+		return this.refreshRequest;
+	}
+
+	protected saveSession = (session: UserResponseToken) => {
+		this.accessToken = session.accessToken;
+		return session;
 	};
 
-
-	protected requestWithRefresh = async <T>(
-		endpoint: string,
-		options: RequestInit
-	) => {
+	protected requestWithRefresh = async <T>(endpoint: string, options: RequestInit) => {
+		const headers = new Headers(options.headers);
+		const attemptedToken = this.accessToken;
+		if (attemptedToken) headers.set('Authorization', `Bearer ${attemptedToken}`);
 		try {
-			return await this.request<T>(endpoint, options);
+			return await this.request<T>(endpoint, { ...options, headers });
 		} catch (error) {
-				const refreshData = await this.refreshToken();
-				if (!refreshData.success) {
-					return Promise.reject(refreshData);
-				}
-				setCookie('accessToken', refreshData.accessToken);
-				return await this.request<T>(endpoint, {
-					...options,
-					headers: {
-						...options.headers,
-						Authorization: `Bearer ${getCookie('accessToken')}`
-					},
-				});
+			if (!error || typeof error !== 'object' || !('statusCode' in error) || error.statusCode !== 401) {
+				throw error;
 			}
+			if (this.accessToken === attemptedToken) await this.refreshToken();
+			headers.set('Authorization', `Bearer ${this.accessToken}`);
+			return this.request<T>(endpoint, { ...options, headers });
 		}
+	};
 }
 
 export interface IWebLarekAPI {
@@ -134,8 +144,7 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
 			headers: {
 				'Content-Type': 'application/json',
 			},
-			credentials: 'include'
-		});
+		}).then(this.saveSession);
 	};
 
 	registerUser = (data: UserRegisterBodyDto) => {
@@ -145,29 +154,29 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
 			headers: {
 				'Content-Type': 'application/json',
 			},
-			credentials: 'include'
-		});
+		}).then(this.saveSession);
 	};
 
 	getUser = () => {
 		return this.requestWithRefresh<UserResponse>('/auth/user', {
 			method: 'GET',
-			headers: { Authorization: `Bearer ${getCookie('accessToken')}` }
 		});
 	};
 
 	logoutUser = () => {
-		return this.request<ServerResponse<unknown>>('/auth/logout', { method: 'GET', credentials: 'include' });
+		return this.request<ServerResponse<unknown>>('/auth/logout', { method: 'POST' })
+			.then((result) => {
+				this.accessToken = undefined;
+				return result;
+			});
 	};
 
 	createProduct = (data: Omit<IProduct, '_id'>)  =>  {
-		console.log(data);
 		return this.requestWithRefresh<IProduct>('/product', {
 			method: 'POST',
 			body: JSON.stringify(data),
 			headers: {
 				'Content-Type': 'application/json',
-				Authorization: `Bearer ${getCookie('accessToken')}`
 			}
 		}).then((data: IProduct) => ({
 			...data,
@@ -183,7 +192,6 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
 			method: 'POST',
 			body: data,
 			headers: {
-				Authorization: `Bearer ${getCookie('accessToken')}`
 			}
 		}).then((data) => ({
 			...data,
@@ -197,7 +205,6 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
 			body: JSON.stringify(data),
 			headers: {
 				'Content-Type': 'application/json',
-				Authorization: `Bearer ${getCookie('accessToken')}`
 			}
 		}).then((data: IProduct) => ({
 			...data,
@@ -212,7 +219,6 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
 		return this.requestWithRefresh<IProduct>(`/product/${id}`, {
 			method: 'DELETE',
 			headers: {
-				Authorization: `Bearer ${getCookie('accessToken')}`
 			}
 		});
 	};

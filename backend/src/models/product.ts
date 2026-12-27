@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { removeImage } from '../utils/files';
+import { isProductImagePath, removeImage } from '../utils/files';
 
 export interface ProductImage {
   fileName: string;
@@ -19,7 +19,7 @@ const imageSchema = new Schema<ProductImage>({
     type: String,
     required: [true, 'Укажите путь к изображению'],
     validate: {
-      validator: (value: string) => /^\/(?:[\w-]+\/)+[\w.-]+$/.test(value) && !value.includes('..'),
+      validator: isProductImagePath,
       message: 'Некорректный путь к изображению',
     },
   },

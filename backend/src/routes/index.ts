@@ -5,12 +5,15 @@ import createOrder from '../controllers/orders';
 import uploadFile from '../controllers/upload';
 import auth from '../middlewares/auth';
 import file from '../middlewares/file';
-import { validateAuthorization, validateOrder } from '../middlewares/validation';
+import { validateOrder } from '../middlewares/validation';
+
+import requireAdmin from '../middlewares/admin';
+import { requireCsrfToken } from '../middlewares/csrf';
 
 const router = Router();
 router.use('/product', products);
 router.use('/auth', authentication);
-router.post('/order', validateOrder, createOrder);
-router.post('/upload', auth, validateAuthorization, file.single('file'), uploadFile);
+router.post('/order', requireCsrfToken, validateOrder, createOrder);
+router.post('/upload', auth, requireAdmin, requireCsrfToken, file.single('file'), uploadFile);
 
 export default router;

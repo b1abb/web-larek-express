@@ -1,5 +1,4 @@
 import { IOrder, IOrderResult, ServerResponse, UserLoginBodyDto, UserRegisterBodyDto, UserResponse, UserResponseToken } from '@types';
-import { setCookie } from '../../../utils/cookie';
 import { createAsyncThunk } from '../../hooks';
 
 export const createOrder = createAsyncThunk<IOrderResult, IOrder>(
@@ -20,26 +19,19 @@ export const registerUser = createAsyncThunk<
 	UserResponseToken,
 	UserRegisterBodyDto
 >(`user/registerUser`, async (dataUser, { extra: api }) => {
-	const data = await api.registerUser(dataUser);
-	setCookie('accessToken', data.accessToken);
-	return data;
+	return api.registerUser(dataUser);
 });
 
 export const loginUser = createAsyncThunk<
 	UserResponseToken,
 	UserLoginBodyDto
 >(`user/loginUser`, async (dataUser, { extra: api }) => {
-	const data = await api.loginUser(dataUser);
-	setCookie('accessToken', data.accessToken);
-	return data;
+	return api.loginUser(dataUser);
 });
 
 export const logoutUser = createAsyncThunk<
 	ServerResponse<unknown>,
 	void
 >(`user/logoutUser`, async (_, { extra: api }) => {
-	const data = await api.logoutUser();
-	setCookie('accessToken', '', {expires: new Date(0)});
-	setCookie('refreshToken', '', {expires: new Date(0)});
-	return data;
+	return api.logoutUser();
 });

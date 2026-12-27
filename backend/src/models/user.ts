@@ -5,6 +5,7 @@ export interface IUser {
   name: string;
   email: string;
   password: string;
+  role?: 'customer' | 'admin';
   tokens: { token: string }[];
 }
 
@@ -30,6 +31,7 @@ const userSchema = new Schema<IUser>({
     minlength: [6, 'Пароль должен содержать не менее 6 символов'],
     select: false,
   },
+  role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
   tokens: {
     type: [new Schema({ token: { type: String, required: true } }, { _id: false })],
     default: [],

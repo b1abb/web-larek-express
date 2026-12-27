@@ -3,13 +3,21 @@ import {
   getCurrentUser, login, logout, refreshAccessToken, register,
 } from '../controllers/auth';
 import auth from '../middlewares/auth';
-import { validateAuthorization, validateLogin, validateRegister } from '../middlewares/validation';
+import { validateLogin, validateRegister } from '../middlewares/validation';
+
+import { issueCsrfToken, requireCsrfToken } from '../middlewares/csrf';
+import { loginRateLimit } from '../middlewares/rate-limit';
 
 const router = Router();
-router.post('/register', validateRegister, register);
-router.post('/login', validateLogin, login);
-router.get('/token', refreshAccessToken);
-router.get('/logout', logout);
-router.get('/user', auth, validateAuthorization, getCurrentUser);
+router.get('/csrf', issueCsrfToken);
+router.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+router.post('/register', loginRateLimit, requireCsrfToken, validateRegister, register);
+router.post('/login', loginRateLimit, requireCsrfToken, validateLogin, login);
+router.post('/token', requireCsrfToken, refreshAccessToken);
+router.post('/logout', requireCsrfToken, logout);
+router.get('/user', auth, getCurrentUser);
 
 export default router;

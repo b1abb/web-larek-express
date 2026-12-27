@@ -1,11 +1,12 @@
 import path from 'path';
 import { constants } from 'fs';
 import {
-  copyFile, lstat, mkdir, readdir, stat, unlink,
+  copyFile, lstat, mkdir, readdir, unlink,
 } from 'fs/promises';
 import { config } from '../config';
 import { BadRequestError } from '../errors';
 
+const imageNameCharacters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-';
 const imageLocks = new Map<string, Promise<void>>();
 
 async function lockImage(name: string): Promise<() => void> {
@@ -21,8 +22,12 @@ async function lockImage(name: string): Promise<() => void> {
 }
 
 export function isProductImagePath(fileName: string): boolean {
-  const name = path.posix.basename(fileName);
-  return fileName === `${config.imageUrl}/${name}` && /^[\w.-]+$/.test(name) && !name.includes('..');
+  const prefix = `${config.imageUrl}/`;
+  if (!fileName.startsWith(prefix) || fileName.length > prefix.length + 255) return false;
+
+  const name = fileName.slice(prefix.length);
+  return name.length > 0 && !name.startsWith('.') && !name.includes('..')
+    && [...name].every((character) => imageNameCharacters.includes(character));
 }
 
 function imageName(fileName: string): string {
@@ -34,7 +39,7 @@ function imageName(fileName: string): string {
 
 async function exists(file: string): Promise<boolean> {
   try {
-    return (await stat(file)).isFile();
+    return (await lstat(file)).isFile();
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return false;
     throw error;

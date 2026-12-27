@@ -4,14 +4,17 @@ import {
 } from '../controllers/products';
 import auth from '../middlewares/auth';
 import {
-  validateAuthorization, validateCreateProduct, validateProductId, validateUpdateProduct,
+  validateCreateProduct, validateProductId, validateUpdateProduct,
 } from '../middlewares/validation';
+
+import requireAdmin from '../middlewares/admin';
+import { requireCsrfToken } from '../middlewares/csrf';
 
 const router = Router();
 router.get('/', getProducts);
 router.get('/:productId', validateProductId, getProduct);
-router.post('/', auth, validateAuthorization, validateCreateProduct, createProduct);
-router.patch('/:productId', auth, validateAuthorization, validateProductId, validateUpdateProduct, updateProduct);
-router.delete('/:productId', auth, validateAuthorization, validateProductId, deleteProduct);
+router.post('/', auth, requireAdmin, requireCsrfToken, validateCreateProduct, createProduct);
+router.patch('/:productId', auth, requireAdmin, requireCsrfToken, validateProductId, validateUpdateProduct, updateProduct);
+router.delete('/:productId', auth, requireAdmin, requireCsrfToken, validateProductId, deleteProduct);
 
 export default router;
